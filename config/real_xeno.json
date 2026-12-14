@@ -1,0 +1,101 @@
+{
+  "_readme": "Tuning for the Real Xeno difficulty. Edit, then run the installer again: it always rebuilds from your original game files, so changes never stack. 'intensity' is one dial for everything (0.5 = gentler, 1.0 = as designed, 1.5 = brutal).",
+
+  "slot": "NOVICE",
+  "intensity": 1.0,
+
+  "menu_name": "Real Xeno",
+  "_menu_description": "Shown under the name in the difficulty menu. The game's own descriptions are 70 characters at most, so keep it about that long.",
+  "menu_description": "It watches, listens, waits above you, and it still can't be killed.",
+
+  "behaviour": {
+    "_watcher": "Stare, then stalk. Distances in metres, times in seconds.",
+    "watcher": {
+      "enabled": true,
+      "min_distance_m": 6,
+      "max_distance_m": 16,
+      "break_distance_m": 3,
+      "stare_seconds": 2.5,
+      "creep_stop_distance_m": 4,
+      "second_stare_seconds": 1.5,
+      "cooldown_seconds": 45
+    },
+    "_drop_and_vanish": "Vent fake-out. Each time the chance comes up it rolls chance_percent. After a 'no' it waits retry_seconds; after a drop it waits cooldown_seconds.",
+    "drop_and_vanish": {
+      "enabled": true,
+      "min_distance_m": 5,
+      "max_distance_m": 14,
+      "pause_seconds": 1.5,
+      "chance_percent": 40,
+      "retry_seconds": 60,
+      "cooldown_seconds": 150
+    },
+    "_ceiling_trap": "When a trap may be set is each alien-config preset's own 'killtrap_time' (40 s into a vent phase by default, never in the close scripted holds). The mod keeps those timings exactly as the game's designers set them.",
+    "ceiling_trap": { "enabled": true },
+    "_flank": "How likely the vent flank is each time the creature faces you down or starts a chase. The unmodded game uses 20.",
+    "flank": { "enabled": true, "chance_percent": 60 }
+  },
+
+  "_difficulty": "'base' is the difficulty file Real Xeno starts from: 'auto' means Hard, or Nightmare when the mod sits on the Nightmare slot. 'creature_start' is where the creature's own settings (the sections listed in 'creature_start_sections') start instead: 'auto' means Nightmare, the hardest tuning the game ships, so nothing about the creature is softer than Nightmare. Settings whose names begin with an entry in 'creature_start_keep' stay at the base file's values: the objective exclusion radii keep the creature off mission objectives, and they stay as on Hard. The deltas are then ADDED on top. With 'follow_game_direction' on, a delta is pointed the same way the game's own files move that setting between easier and harder difficulties; the keys in 'keep_sign' are deliberate design choices and are never turned round. Every creature setting is also checked against the game's alien-config presets (DATA/ALIENCONFIGS): a value is allowed if a shipped difficulty already goes at least that far, or if it leaves every preset with something positive. Otherwise it is held back. The install log shows each case.",
+  "base": "auto",
+  "creature_start": "auto",
+  "creature_start_sections": [
+    "Alien/AlienConfig",
+    "ViewconeSets/VIEWCONESET_STANDARD/Focused",
+    "ViewconeSets/VIEWCONESET_STANDARD/Close",
+    "ViewconeSets/VIEWCONESET_STANDARD/Normal",
+    "ViewconeSets/VIEWCONESET_STANDARD/Peripheral"
+  ],
+  "creature_start_keep": ["near_objective_exclusion_radius_"],
+  "follow_game_direction": true,
+  "keep_sign": [
+    "backstage_area_sweep_min_idle_time_modifier",
+    "backstage_area_sweep_max_idle_time_modifier",
+    "backstage_area_sweep_ambush_timeout_mofisier"
+  ],
+  "difficulty_deltas": {
+    "Alien/AlienConfig": {
+      "menace_cool_down_time_modifier": -3,
+      "menace_gauge_decrease_time_modifier": -2,
+      "meance_deemed_time_modifier": 5,
+      "max_menaces_modifier": 1,
+      "menace_gauge_seconds_to_fill_modifier": 1,
+      "near_target_exclusion_radius_first_stalk_max_modifier": -3,
+      "near_target_exclusion_radius_subsequent_stalk_max_modifier": -3,
+      "backstage_area_sweep_min_idle_time_modifier": 3,
+      "backstage_area_sweep_max_idle_time_modifier": 5,
+      "backstage_area_sweep_ambush_timeout_mofisier": 10
+    },
+    "NPC_Generic/ALIEN/Senses": {
+      "max_hearing_distance_modifier": 5,
+      "visual_sense_activation_modifier": 0.05,
+      "visual_combined_sense_activation_modifier": 0.05,
+      "movement_sound_sense_activation_modifier": 0.1,
+      "movement_sound_combined_sense_activation_modifier": 0.05,
+      "weapon_sound_sense_activation_modifier": 0.1,
+      "weapon_sound_combined_sense_activation_modifier": 0.05,
+      "flash_light_sense_activation_modifier": 0.15,
+      "flash_light_combined_sense_activation_modifier": 0.1
+    },
+    "NPC_Generic/ANDROID/Senses": {
+      "max_hearing_distance_modifier": 2,
+      "visual_sense_activation_modifier": 0.05
+    },
+    "NPC_Generic/ANDROID_HEAVY/Senses": {
+      "max_hearing_distance_modifier": 2,
+      "visual_sense_activation_modifier": 0.05
+    }
+  },
+
+  "_floors": "Optional: a setting named here is never pushed below the number given.",
+  "floors": {},
+
+  "_slot_display_names": "The English names the menu may show for each slot. Used to find the menu text to rename.",
+  "slot_display_names": {
+    "NOVICE": ["Novice"],
+    "EASY": ["Easy"],
+    "MEDIUM": ["Medium", "Normal"],
+    "HARD": ["Hard"],
+    "IRON": ["Nightmare"]
+  }
+}

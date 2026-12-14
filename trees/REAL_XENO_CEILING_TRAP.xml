@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  REAL XENO :: CEILING TRAP  (it waits in the vent above your path)
+  Host: ALIEN_BACKSTAGE_STALK, in the selector that picks what the creature
+        does while it is in the vents, immediately before the vanilla
+        "killtraps to end backstage" branch.
+
+  A killtrap is the creature hanging in a vent opening and dropping on
+  whoever walks underneath. The vanilla tree already carries a branch that
+  lets the creature choose to set one once it has been in the vents a while,
+  but that branch sits behind a developer debug switch that is off in the
+  shipped game. This is the same branch, switched by the difficulty instead.
+
+  The condition chain below is the vanilla one, node for node, with two
+  extra guards in front: scripted vent holds, and the game's own
+  "block ambushes and killtraps" script flag.
+
+  Fairness: needs the killtrap ability, which the game grants and withholds
+  per mission. Listen for it settling above you and watch for drool: go
+  round a vent opening, not under it.
+-->
+<Node Class="LegendPlugin.Nodes.SelectorLinear" Name="REAL_XENO_CEILING_TRAP">
+  <Connector Identifier="GenericChildren">
+    <Node Class="LegendPlugin.Nodes.ConditionGameIsDifficulty" Difficulty="$DIFFICULTY">
+      <Connector Identifier="ConditionTrue">
+        <Node Class="LegendPlugin.Nodes.ConditionLogicCharacterFlags" FlagType="LOCK_BACKSTAGE_STALK:13">
+          <Connector Identifier="ConditionFalse">
+            <Node Class="LegendPlugin.Nodes.ConditionLogicCharacterFlags" FlagType="BLOCK_AMBUSH_AND_KILLTRAPS:29">
+              <Connector Identifier="ConditionFalse">
+                <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="BACKSTAGE_STALK_PICK_KILLTRAP_TIMER:16">
+                  <Connector Identifier="ConditionTrue">
+                    <Node Class="LegendPlugin.Nodes.ConditionAlienIsAllowed" AlienAction="WILL_KILLTRAP:3">
+                      <Connector Identifier="ConditionTrue">
+                        <Node Class="LegendPlugin.Nodes.ActionBackstageAreaSweep" BackstageBehaviour="ALLOW_KILLTRAP:1" RequestShutDownSpeed="SST_GRACEFULL:0" />
+                      </Connector>
+                    </Node>
+                  </Connector>
+                </Node>
+              </Connector>
+            </Node>
+          </Connector>
+        </Node>
+      </Connector>
+    </Node>
+  </Connector>
+</Node>

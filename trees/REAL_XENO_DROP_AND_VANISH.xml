@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  REAL XENO :: DROP AND VANISH  (vent fake-out)
+  Host: ALIEN_BEHAVE, top selector, immediately before the vanilla backstage
+        stalk (alien_backstage_stalk.xml). Scripted withdrawals, a killtrap
+        already in progress and level scripts all sit above it and win.
+
+  While the creature is in the vents near you, it may drop out of a vent to
+  one side of you or behind you, pause, and climb straight back up. It uses
+  the vent-flank moves Creative Assembly built for the creature's own flank.
+
+  It does not turn to look for you. Stay still and out of its line of sight
+  and it leaves. If any of its senses fully registers you while it is down,
+  the fake-out is off and the vanilla tree hunts you.
+
+  Fairness: needs the flank ability the game unlocks as the creature learns,
+  respects the game's attack ban, flank cooldown and scripted vent holds,
+  never while you are hiding or in a vent, never while it is setting a trap.
+  One roll each time the chance comes up ($DROP_CHANCE %), then it waits.
+-->
+<Node Class="LegendPlugin.Nodes.SelectorLinear" Name="REAL_XENO_DROP_AND_VANISH">
+  <Connector Identifier="GenericChildren">
+    <Node Class="LegendPlugin.Nodes.ConditionGameIsDifficulty" Difficulty="$DIFFICULTY">
+      <Connector Identifier="ConditionTrue">
+        <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_DROP_AND_VANISH_ENTRY">
+          <Connector Identifier="GenericChildren">
+            <!-- cheap checks first -->
+            <Node Class="LegendPlugin.Nodes.ConditionHasMotivation" MotivationType="BACKSTAGE_STALK_MOTIVATION:7">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="OBSERVE_TARGET_TIMER:23">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionIsBackstage">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- the game's own limits -->
+            <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="ATTACK_BAN_TIMER:6">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="FLANKED_VENT_ATTACK_TIMER:17">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionAlienIsAllowed" AlienAction="WILL_FLANK:4">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionLogicCharacterFlags" FlagType="LOCK_BACKSTAGE_STALK:13">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionHasKilltrap">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- only ever aimed at the player -->
+            <Node Class="LegendPlugin.Nodes.ConditionHaveTarget">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionIsEnemyOfTarget">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionTargetIsPlayer">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- your safe states -->
+            <Node Class="LegendPlugin.Nodes.ConditionTargetLogicCharacterFlags" FlagType="PLAYER_HIDING:8">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionIsInVent" CharacterType="TARGET:1">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- near you, but not on top of you -->
+            <Node Class="LegendPlugin.Nodes.ConditionTargetIsWithinRoutingDistance" Distance="$DROP_MAX_DIST">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionTargetIsWithinRoutingDistance" Distance="$DROP_MIN_DIST">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- vents are only reserved from here on, once a drop is actually due -->
+            <Node Class="LegendPlugin.Nodes.DecoratorBranch" BranchType="BACKSTAGE_AREA_SWEEP_BRANCH:9">
+              <Connector Identifier="GenericChildren">
+                <Node Class="LegendPlugin.Nodes.DecoratorLockBestVents" VentLockReason="FLANKED_VENT_ATTACK_FROM_ATTACK:0">
+                  <Connector Identifier="GenericChildren">
+                    <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_DROP_AND_VANISH_COMMIT">
+                      <Connector Identifier="GenericChildren">
+                        <!-- no suitable vent: look again in a few seconds, not every tick -->
+                        <Node Class="LegendPlugin.Nodes.SelectorLinear" Name="REAL_XENO_DROP_AND_VANISH_VENT_CHECK">
+                          <Connector Identifier="GenericChildren">
+                            <Node Class="LegendPlugin.Nodes.ConditionHasFlankedVentCloseToPlayer" VentLockReason="FLANKED_VENT_ATTACK_FROM_ATTACK:0">
+                              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                            </Node>
+                            <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_DROP_AND_VANISH_NO_VENT">
+                              <Connector Identifier="GenericChildren">
+                                <Node Class="LegendPlugin.Nodes.ActionStartTimer" OnlyIncreaseExistingEndTime="False" Time="$DROP_VENT_RETRY" TimerType="OBSERVE_TARGET_TIMER:23" />
+                                <Node Class="LegendPlugin.Nodes.ActionFail" />
+                              </Connector>
+                            </Node>
+                          </Connector>
+                        </Node>
+                        <!-- the roll, built the way the game builds its own flank roll -->
+                        <Node Class="LegendPlugin.Nodes.SelectorPercentage">
+                          <Connector Identifier="GenericChildren">
+                            <Node Class="LegendPlugin.Nodes.DecoratorPercentage" PercentagePass="$DROP_CHANCE">
+                              <Connector Identifier="GenericChildren">
+                                <Node Class="LegendPlugin.Nodes.ActionSuccess" />
+                              </Connector>
+                            </Node>
+                            <Node Class="LegendPlugin.Nodes.DecoratorPercentage" PercentagePass="$DROP_NOT_CHANCE">
+                              <Connector Identifier="GenericChildren">
+                                <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_DROP_AND_VANISH_NOT_THIS_TIME">
+                                  <Connector Identifier="GenericChildren">
+                                    <Node Class="LegendPlugin.Nodes.ActionStartTimer" OnlyIncreaseExistingEndTime="False" Time="$DROP_RETRY" TimerType="OBSERVE_TARGET_TIMER:23" />
+                                    <Node Class="LegendPlugin.Nodes.ActionFail" />
+                                  </Connector>
+                                </Node>
+                              </Connector>
+                            </Node>
+                          </Connector>
+                        </Node>
+                        <Node Class="LegendPlugin.Nodes.ActionStartTimer" OnlyIncreaseExistingEndTime="False" Time="$DROP_COOLDOWN" TimerType="OBSERVE_TARGET_TIMER:23" />
+                        <Node Class="LegendPlugin.Nodes.ActionMoveToFrontStageViaFlankedVentClosestToPlayer" RequestShutDownSpeed="SST_GRACEFULL:0" VentLockReason="FLANKED_VENT_ATTACK_FROM_ATTACK:0" />
+                        <!-- re-checked every tick while it is down -->
+                        <Node Class="LegendPlugin.Nodes.SequenceStateless" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_DROP_AND_VANISH_HOLD">
+                          <Connector Identifier="GenericChildren">
+                            <Node Class="LegendPlugin.Nodes.ConditionIsAnySenseActivationAbove" MustBeTriggered="False" ThresholdQualifier="ACTIVATED_THRESHOLD:2">
+                              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                            </Node>
+                            <Node Class="LegendPlugin.Nodes.ConditionHasVentCloseToAlien" VentLockReason="FLANKED_VENT_ATTACK_FROM_ATTACK:0">
+                              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                            </Node>
+                            <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_DROP_AND_VANISH_RETREAT">
+                              <Connector Identifier="GenericChildren">
+                                <Node Class="LegendPlugin.Nodes.ActionIdleTime" NoiseTime="0" RequestShutDownSpeed="SST_GRACEFULL:0" Time="$DROP_PAUSE" />
+                                <Node Class="LegendPlugin.Nodes.ActionMoveToBackstageViaVentClosestToAlien" RequestShutDownSpeed="SST_GRACEFULL:0" VentLockReason="FLANKED_VENT_ATTACK_FROM_ATTACK:0" />
+                              </Connector>
+                            </Node>
+                          </Connector>
+                        </Node>
+                      </Connector>
+                    </Node>
+                  </Connector>
+                </Node>
+              </Connector>
+            </Node>
+          </Connector>
+        </Node>
+      </Connector>
+    </Node>
+  </Connector>
+</Node>

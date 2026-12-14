@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  REAL XENO :: IT'S BEHIND YOU  (a second roll for the vent flank)
+  Hosts: ALIEN_THREAT_AWARE and ALIEN_ATTACK_CORE. In each, the vanilla tree
+         decides once, as the creature starts to face you down or chase you,
+         whether it may flank through the vents this time:
+
+             allowed to flank?  ->  flank cooldown over?  ->  roll: $FLANK_VANILLA % yes
+
+         This node goes immediately after that vanilla roll and, under the
+         very same two conditions, rolls again ($FLANK_EXTRA % yes). A "yes"
+         arms the flank; a "no" leaves whatever the vanilla roll decided.
+         Together that makes a flank about $FLANK_OVERALL % likely.
+
+  Everything else about the flank is vanilla and untouched: the creature
+  still has to be more than 8 m from you by its route, with a vent near it
+  and another near you, and the flank still starts the game's own cooldown.
+
+  The host is a sequence, so this node must never fail: on any other
+  difficulty the gate fails and the trailing ActionSuccess answers instead.
+-->
+<Node Class="LegendPlugin.Nodes.SelectorLinear" Name="$FLANK_NAME">
+  <Connector Identifier="GenericChildren">
+    <Node Class="LegendPlugin.Nodes.ConditionGameIsDifficulty" Difficulty="$DIFFICULTY">
+      <Connector Identifier="ConditionTrue">
+        <Node Class="LegendPlugin.Nodes.ConditionAlienIsAllowed" AlienAction="$FLANK_ABILITY">
+          <Connector Identifier="ConditionTrue">
+            <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="FLANKED_VENT_ATTACK_TIMER:17">
+              <Connector Identifier="ConditionTrue">
+                <Node Class="LegendPlugin.Nodes.SelectorPercentage">
+                  <Connector Identifier="GenericChildren">
+                    <Node Class="LegendPlugin.Nodes.DecoratorPercentage" PercentagePass="$FLANK_EXTRA">
+                      <Connector Identifier="GenericChildren">
+                        <Node Class="LegendPlugin.Nodes.ActionSetLogicCharacterFlags" Flag="True" FlagType="ALLOW_FLANKED_VENT_ATTACK:19" />
+                      </Connector>
+                    </Node>
+                    <Node Class="LegendPlugin.Nodes.DecoratorPercentage" PercentagePass="$FLANK_NOT_EXTRA">
+                      <Connector Identifier="GenericChildren">
+                        <Node Class="LegendPlugin.Nodes.ActionSuccess" />
+                      </Connector>
+                    </Node>
+                  </Connector>
+                </Node>
+              </Connector>
+            </Node>
+          </Connector>
+        </Node>
+      </Connector>
+    </Node>
+    <Node Class="LegendPlugin.Nodes.ActionSuccess" />
+  </Connector>
+</Node>

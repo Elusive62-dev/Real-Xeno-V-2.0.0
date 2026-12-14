@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  REAL XENO :: THE WATCHER  (stare, then stalk)
+  Host: ALIEN_BEHAVE, top selector, immediately before the vanilla
+        suspect-target response (alien_suspect_target_response.xml).
+
+  The vanilla game: when the creature half-sees you it walks over to look.
+  On Real Xeno it first stops dead and stares at you, then creeps toward
+  you at its slow stalking pace for as long as it has a clear line to you,
+  and stares again. When this finishes, the vanilla response carries on.
+
+  It is a scarier version of something the game was about to do anyway: every
+  guard the vanilla response has is checked here too (its delay timer, the
+  attack ban, not while the creature is in a vent).
+
+  How to survive it: break line of sight. The creep only continues while it
+  can still see the spot you are standing in. Let it get a full look at you,
+  or make a noise it fully registers, and this ends and it hunts you.
+
+  Fairness: never starts, and stops at once, if you are hiding or in a vent,
+  or if the creature stops being suspicious for any reason.
+-->
+<Node Class="LegendPlugin.Nodes.SelectorLinear" Name="REAL_XENO_WATCHER">
+  <Connector Identifier="GenericChildren">
+    <Node Class="LegendPlugin.Nodes.ConditionGameIsDifficulty" Difficulty="$DIFFICULTY">
+      <Connector Identifier="ConditionTrue">
+        <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_WATCHER_ENTRY">
+          <Connector Identifier="GenericChildren">
+            <!-- cheap checks first -->
+            <Node Class="LegendPlugin.Nodes.ConditionHasMotivation" MotivationType="SUSPECT_TARGET_RESPONSE_MOTIVATION:9">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="RESPONSE_TO_BACKSTAGE_ALIEN_TIMEOUT_TIMER:19">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- the vanilla response's own guards -->
+            <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="SUSPECT_TARGET_RESPONSE_DELAY_TIMER:0">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionHasTimerExpired" TimerType="ATTACK_BAN_TIMER:6">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionIsInVent" CharacterType="OWNER:0">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- only ever aimed at the player -->
+            <Node Class="LegendPlugin.Nodes.ConditionHaveTarget">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionIsEnemyOfTarget">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionTargetIsPlayer">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- your safe states (the same two checks the vanilla attack makes) -->
+            <Node Class="LegendPlugin.Nodes.ConditionTargetLogicCharacterFlags" FlagType="PLAYER_HIDING:8">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionIsInVent" CharacterType="TARGET:1">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- half-seen: sight has tripped its lower threshold, nothing has fully registered -->
+            <Node Class="LegendPlugin.Nodes.ConditionIsSenseActivationAbove" MustBeTriggered="True" SenseType="VISUAL:0" ThresholdQualifier="LOWER_THRESHOLD:1">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionIsAnySenseActivationAbove" MustBeTriggered="False" ThresholdQualifier="ACTIVATED_THRESHOLD:2">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <!-- far enough for a stare, with a clear line to you (the line check is last: it is the costly one) -->
+            <Node Class="LegendPlugin.Nodes.ConditionTargetIsWithinDistance" Distance="$WATCH_MIN_DIST">
+              <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.ConditionTargetIsWithinDistanceUnobscured" Distance="$WATCH_MAX_DIST">
+              <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+            </Node>
+            <Node Class="LegendPlugin.Nodes.DecoratorBranch" BranchType="SUSPECT_TARGET_RESPONSE_BRANCH:11">
+              <Connector Identifier="GenericChildren">
+                <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_WATCHER_COMMIT">
+                  <Connector Identifier="GenericChildren">
+                    <Node Class="LegendPlugin.Nodes.ActionStartTimer" OnlyIncreaseExistingEndTime="False" Time="$WATCH_COOLDOWN" TimerType="RESPONSE_TO_BACKSTAGE_ALIEN_TIMEOUT_TIMER:19" />
+                    <!-- re-checked every tick: the moment any of these stops being true, the vanilla tree takes over -->
+                    <Node Class="LegendPlugin.Nodes.SequenceStateless" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_WATCHER_HOLD">
+                      <Connector Identifier="GenericChildren">
+                        <Node Class="LegendPlugin.Nodes.ConditionHasMotivation" MotivationType="SUSPECT_TARGET_RESPONSE_MOTIVATION:9">
+                          <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                        </Node>
+                        <Node Class="LegendPlugin.Nodes.ConditionIsAnySenseActivationAbove" MustBeTriggered="False" ThresholdQualifier="ACTIVATED_THRESHOLD:2">
+                          <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                        </Node>
+                        <Node Class="LegendPlugin.Nodes.ConditionTargetLogicCharacterFlags" FlagType="PLAYER_HIDING:8">
+                          <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                        </Node>
+                        <Node Class="LegendPlugin.Nodes.ConditionIsInVent" CharacterType="TARGET:1">
+                          <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                        </Node>
+                        <Node Class="LegendPlugin.Nodes.ConditionTargetIsWithinDistance" Distance="$WATCH_BREAK_DIST">
+                          <Connector Identifier="ConditionFalse"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                        </Node>
+                        <Node Class="LegendPlugin.Nodes.ConditionTargetIsWithinDistanceUnobscured" Distance="$WATCH_LOS_DIST">
+                          <Connector Identifier="ConditionTrue"><Node Class="LegendPlugin.Nodes.ActionSuccess" /></Connector>
+                        </Node>
+                        <Node Class="LegendPlugin.Nodes.SequenceLinear" ChildStateType="CHILD_DEFAULT:0" Name="REAL_XENO_WATCHER_ACT">
+                          <Connector Identifier="GenericChildren">
+                            <Node Class="LegendPlugin.Nodes.ActionIdleTimeFacingTarget" NoiseTime="0" RequestShutDownSpeed="SST_GRACEFULL:0" Time="$WATCH_STARE" />
+                            <Node Class="LegendPlugin.Nodes.ActionMoveToTarget" MovementSpeedType="Slow:1" PlayStoppingAnim="True" RequestShutDownSpeed="SST_GRACEFULL:0" StoppingDistance="$WATCH_CREEP_STOP" />
+                            <Node Class="LegendPlugin.Nodes.ActionIdleTimeFacingTarget" NoiseTime="0" RequestShutDownSpeed="SST_GRACEFULL:0" Time="$WATCH_STARE_2" />
+                          </Connector>
+                        </Node>
+                      </Connector>
+                    </Node>
+                  </Connector>
+                </Node>
+              </Connector>
+            </Node>
+          </Connector>
+        </Node>
+      </Connector>
+    </Node>
+  </Connector>
+</Node>
